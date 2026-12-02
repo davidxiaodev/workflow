@@ -48,11 +48,19 @@ node <plugin>/scripts/run-verify.mjs --config working   # 在未改动的代码�
 
 **风险**由脚本从 diff 算出来，决定要验证多严（`node <plugin>/scripts/level.mjs` 随时可以看）：
 
-| 级别 | 什么时候 | 要求 |
+| 级别 | 什么时候 | 改完准备提 PR 时要求 |
 | --- | --- | --- |
-| light | 小改动（默认 ≤40 行、≤3 个文件），什么风险都没碰 | 检查通过就行。不写验收文件、不派评审、不生成证据包 |
-| standard | 其余的改动 | 验收标准 + 检查 + 一次独立评审；证据包自动生成 |
+| light | 小改动（默认 ≤40 行、≤3 个文件），什么风险都没碰 | 完整检查通过就行。不写验收文件、不派评审、不生成证据包 |
+| standard | 其余的改动 | 验收标准 + 完整检查 + 一次独立评审；证据包自动生成 |
 | strict | 不管多小，只要碰到鉴权、支付、权限、迁移、接口契约、原生配置、`sensitive` 路径，或者改了检查本身 | 再加深度评审和安全检查；合并前由 owner 确认（3 档） |
+
+**验证分两段**，不管哪个级别都一样：
+
+- **实现过程中，每一轮**只跑快检查：`run-verify.mjs --fast`（样式、类型、lint、单元、负向检查）。Stop 钩子每轮只要求这一段。
+- **改完准备提 PR 时，跑一次**完整检查：不加 `--fast`，配置里标了 `"stage": "final"` 的慢检查（截图、e2e 用户路径、inspect、安全扫描）这时才跑；
+  然后按级别做评审、生成证据包。截图和评审放在最后，是因为中途改一次代码，前面的截图和评审就作废了。
+
+需要用户挑方案的原型（`frontend/build.md`）仍然在前面做：那是设计决定，不是验证。
 
 风险不用配置也能识别：按路径（`auth/`、`payment`、`migrations/`、`.sql`、`.env` 等）和代码内容（Stripe、JWT、bcrypt、`DROP TABLE`、
 `dangerouslySetInnerHTML`、权限判断等）判断；可以在配置的 `risk` 里调整或关掉。所以改动再小，碰了登录也会走严格验证；AI 也没法自称"这是小改动"来跳过。
@@ -81,7 +89,7 @@ node <plugin>/scripts/run-verify.mjs --config working   # 在未改动的代码�
 | 调试 | `superpowers:systematic-debugging`、`mattpocock-skills:diagnosing-bugs` |
 | 代码质量、复盘 | `mattpocock-skills:improve-codebase-architecture`、`code-review`、`retro` |
 
-dx-workflow 自己负责：工作流编排、验证、独立评审、证据包、ratchet。重叠的地方以 dx-workflow 为准（"做完"看 Stop 钩子，
+dx-workflow 自己负责：工作流编排、验证、独立评审、证据包、ratchet。重叠的地方以 dx-workflow 为准（"做完"看最后一段的完整验证，
 独立评审看 `review-brief.mjs`，合并看分档），详见 `shared/skill-packs.md`。
 
 上线（部署、灰度、监控、回滚）还没做：目前按合并分档决定谁批准合并，之后按你们团队现有的流程。
@@ -101,6 +109,9 @@ dx-workflow 自己负责：工作流编排、验证、独立评审、证据包�
 | 检查 | 写死的样式、类型、lint、截图 + 可访问性、用户路径（Web 用 Playwright） | 类型、lint、单元、真实数据库的集成测试、契约、迁移、用户路径 |
 | 评审 | 有界面改动时看截图（`design-review.md`），代码看 `frontend/code-review.md` | `backend/code-review.md` |
 
+**检查的阶段**：`config.json` 里慢的、判断"做完的改动"的检查标 `"stage": "final"`（模板里默认标了截图 `look`、
+用户路径 `functional`、`inspect`、`security`），`run-verify --fast` 跳过它们；其余检查按从快到慢排，第一个失败就停。
+
 **负向检查**：把这条 lane 里的源码改动退回到基线、保留新测试，再跑一遍测试，测试必须失败。
 测试在没有实现时也能通过，说明它没测到这次改动。
 
@@ -117,9 +128,6 @@ dx-workflow 自己负责：工作流编排、验证、独立评审、证据包�
 - 模拟器在 CI 里需要 macOS 或模拟器 runner；跑不了的检查标 `"ci": false`，只在本地跑，CI 里记为未运行。
 
 详见 `skills/frontend/mobile.md`。
-
-**负向检查**：把这条 lane 里的源码改动退回到基线、保留新测试，再跑一遍测试，测试必须失败。
-测试在没有实现时也能通过，说明它没测到这次改动。
 
 ## 合并分档
 
@@ -185,12 +193,14 @@ lint 规则、类型或约束 > 由 diff 触发的清单项 > 写进约定文件
 
 ## 收尾检查和提交盖章
 
-**Stop 钩子**：这一轮改动了某条 lane 的文件（内容和这一轮开始时不同，由 UserPromptSubmit 钩子记录）时，按级别检查：
-light 只要求这条 lane 的 `run-verify` 在当前内容上通过；standard 还要求独立评审针对当前内容且已通过、验收标准和清单项都已标记；
-strict 还要求评审是 deep。证据包由钩子自己生成，其他条件都满足时它会自动跑 `make-evidence`。不满足时第一次结束会被拦下。仍未通过就结束时，AI 必须写明"未验证"
-（钩子只拦一次，避免无限循环）。只聊天、没改内容的一轮不会被拦。
+**Stop 钩子**：这一轮改动了某条 lane 的文件（内容和这一轮开始时不同，由 UserPromptSubmit 钩子记录）时：
 
-`DX_WORKFLOW_GATE`：`enforce`（默认，拦截）、`observe`（只记录本来会拦什么，用来先看误报）、`off`（关闭）。
+- **拦下**：这条 lane 的快检查（`run-verify --fast` 或完整运行）没跑、没过，或者跑的不是当前内容。仍未通过就结束时，AI 必须写明"未验证"
+  （钩子只拦一次，避免无限循环）。只聊天、没改内容的一轮不会被拦。
+- **不拦，但告诉你**：最后一段还缺什么（final 检查没跑；standard 的评审、验收标准、清单项；strict 的 deep 评审）。这时证据包的分档是"未就绪"，
+  CI 也会把所有检查重跑一遍，所以把关没有放松，只是不再每一轮都跑。其他条件都满足时，钩子会自己跑 `make-evidence` 生成证据包。
+
+`DX_WORKFLOW_GATE`：`enforce`（默认，见上）、`full`（每一轮都要求全部完成，0.7 的做法）、`observe`（只记录本来会拦什么，用来先看误报）、`off`（关闭）。
 每次判断都追加到 `.verify/gate.log`，`ratchet.md` 建议每周看一次。
 
 **提交盖章**（可选）：`node <plugin>/scripts/stamp.mjs --install` 装一个 `prepare-commit-msg` 钩子。每个改了 lane 文件的提交带上
@@ -228,7 +238,7 @@ baoyu-design 是可选的看图调色工具，只在项目仓库外用（它含�
 | 变量 | 作用 |
 | --- | --- |
 | `VERIFY_BASE` | 基线提交（默认：和 `origin/HEAD`、`origin/main`、`origin/master` 的 merge-base，都没有就是 `HEAD`） |
-| `DX_WORKFLOW_GATE` | Stop 钩子：`enforce`（默认）、`observe`、`off` |
+| `DX_WORKFLOW_GATE` | Stop 钩子：`enforce`（默认）、`full`、`observe`、`off` |
 
 ## 文件
 
@@ -252,7 +262,7 @@ baoyu-design 是可选的看图调色工具，只在项目仓库外用（它含�
 | 路径 | 作用 |
 | --- | --- |
 | `plugins/dx-workflow/hooks/hooks.json` | 注册 UserPromptSubmit 和 Stop 两个钩子 |
-| `plugins/dx-workflow/scripts/run-verify.mjs` | 按 lane 跑检查（含负向检查），记录退出码和内容哈希；`--config working`、`--keep-going`、`--restore` |
+| `plugins/dx-workflow/scripts/run-verify.mjs` | 按 lane 跑检查（含负向检查），记录退出码和内容哈希；`--fast`（不跑 final 检查）、`--config working`、`--keep-going`、`--restore` |
 | `plugins/dx-workflow/scripts/init.mjs` | 接入：找出已有的检查命令，生成最小的 `.verify/config.json` |
 | `plugins/dx-workflow/scripts/level.mjs`、`lib/level.mjs` | 这次改动的验证级别（light / standard / strict）和原因 |
 | `plugins/dx-workflow/scripts/flow-check.mjs` | 步骤之间的关卡：规格、任务、下一步可做的任务、生成任务的验收文件 |
@@ -286,7 +296,7 @@ npm test                                                                    # �
 node evals/run.mjs all --reviewer "claude -p --permission-mode acceptEdits" # 改 code-review.md、brief 或换模型之前先跑，和 evals/results/ 里上一次比
 ```
 
-发版：改 `plugins/dx-workflow/.claude-plugin/plugin.json` 的版本，合并后打同名 tag（如 `v0.7.0`），CI 模板按 tag 锁定插件版本。
+发版：改 `plugins/dx-workflow/.claude-plugin/plugin.json` 的版本，合并后打同名 tag（如 `v0.8.0`），CI 模板按 tag 锁定插件版本。
 
 升级第三方工具：一次只升一个，读它的改动，在两个项目上各跑一次 `run-verify.mjs`，结果没变差再改 `vendor.lock.json` 里的 commit。
 

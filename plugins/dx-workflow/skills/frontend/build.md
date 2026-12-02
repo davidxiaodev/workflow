@@ -3,7 +3,7 @@
 In a React Native / Expo app, also follow `mobile.md` "Build" (safe areas, keyboard, Android back,
 large text, native changes) and its mobile adverse cases.
 
-0. No `.verify/acceptance.md` for this change yet: write it with `<plugin>/shared/acceptance.md`,
+0. A Medium or Large change with no `.verify/acceptance.md` yet: write it with `<plugin>/shared/acceptance.md`,
    going through the UI adverse cases (invalid input, keyboard, slow and failed requests, double
    submit, 390px, no permission). Each criterion names its proof: a page and state in
    `ui-pages.json`, a journey, or a test.
@@ -20,8 +20,9 @@ large text, native changes) and its mobile adverse cases.
    lacks something, add a token and a line in design.md in the same change.
 5. A third copy of the same markup becomes a part in the shared component folder and a row in
    design.md's Parts table.
-6. Run `node scripts/ui/check-raw-styles.mjs <dirs you touched>` and fix every finding.
-7. Go to `verify.md`.
+6. Run `node <plugin>/scripts/run-verify.mjs --fast` as you go (raw-styles, types, lint, unit) and
+   fix every finding. No screenshots yet.
+7. When the change has settled, go to `verify.md` for the final run and the review.
 
 ## Prototype: three structures, one style
 

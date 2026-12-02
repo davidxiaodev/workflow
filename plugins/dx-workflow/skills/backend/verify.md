@@ -1,8 +1,10 @@
 # Verify: prove the backend change works
 
-What a change needs depends on its level (`node <plugin>/scripts/level.mjs`): a **light** change is
-done when the checks below pass, with no acceptance file, review or evidence pack. **Standard** and
-**strict** changes go on to the independent review; the Stop gate makes the evidence pack.
+Verification has two speeds. While you build, `run-verify.mjs --fast` runs the checks without
+`"stage": "final"` turn by turn; that is all the Stop gate asks for. Once, when the change is ready,
+run it without `--fast` so the final checks (functional journeys, security scans) run too. Then by
+level (`node <plugin>/scripts/level.mjs`): a **light** change is done; **standard** and **strict**
+changes go on to the independent review; the Stop gate makes the evidence pack.
 
 ## Run the checks
 

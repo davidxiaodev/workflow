@@ -1,9 +1,13 @@
 # Verify: prove the screen is right
 
-What a change needs depends on its level (`node <plugin>/scripts/level.mjs`): a **light** change is
-done when the lane's checks pass, with no acceptance file, review or evidence pack. **Standard** and
-**strict** changes go on to the independent review (with a screenshot review only when something
-visual changed); the Stop gate makes the evidence pack.
+Verification has two speeds. **While you build**, run `node <plugin>/scripts/run-verify.mjs --fast`:
+the cheap checks (raw-styles, types, lint, unit, negative), turn by turn; that is all the Stop gate
+asks for. **Once, when the change is ready**, run it without `--fast`: the checks marked
+`"stage": "final"` (look, functional, inspect) run too, and then, by level
+(`node <plugin>/scripts/level.mjs`): a **light** change is done; **standard** and **strict** changes go
+on to the independent review (with a screenshot review only when something visual changed), and the
+Stop gate makes the evidence pack. Screenshots taken mid-change are thrown away by the next edit, so
+do not take them, update baselines or ask for a review before the change has settled.
 
 In a React Native / Expo lane the look check is `rn-look.mjs` (simulators, default, dark and
 large-text variants) and the journeys are Maestro flows; read `mobile.md` "Verify" for what a phone
@@ -12,16 +16,17 @@ adds. Use `--lane <name>` with the lane's name (`app`, `web`, …).
 ## Run the checks
 
 `node <plugin>/scripts/run-verify.mjs --lane frontend` runs the frontend lane's checks in `.verify/config.json`
-(without `--lane`, every lane) and records the result from real exit codes. Logs and screenshots land
+(without `--lane`, every lane; with `--fast`, without the final stage) and records the result from real exit codes. Logs and screenshots land
 in the printed run folder. When the change also touched the backend lane, both lanes must pass.
 
-| Check | Passes when |
-| --- | --- |
-| raw-styles | no palette classes, arbitrary values or literal colours in UI source |
-| types, functional | the project's typecheck passes; its e2e suite or the `verify-<app>` journeys pass |
-| look | every page in `ui-pages.json` at 390, 768 and 1280: no sideways scroll, no serious axe issue, screenshot matches its baseline |
-| inspect | taste-skill `inspect.mjs` reports 0 FAIL (only design.md's allowances passed with `--allow`) |
-| native (if any) | Maestro or the platform's runner captures each changed screen |
+| Check | Stage | Passes when |
+| --- | --- | --- |
+| raw-styles | fast | no palette classes, arbitrary values or literal colours in UI source |
+| types | fast | the project's typecheck passes |
+| functional | final | its e2e suite or the `verify-<app>` journeys pass |
+| look | final | every page in `ui-pages.json` at 390, 768 and 1280: no sideways scroll, no serious axe issue, screenshot matches its baseline |
+| inspect | final | taste-skill `inspect.mjs` reports 0 FAIL (only design.md's allowances passed with `--allow`) |
+| native (if any) | final | Maestro or the platform's runner captures each changed screen |
 
 A check that cannot run here (no browser, server will not start, simulator missing): fix the setup
 if you can; otherwise stop and tell the user exactly which check did not run. Never mark it passed.
@@ -71,8 +76,7 @@ cannot loop forever; ending that way means your final message must say the UI is
 
 ## Evidence pack and merge tier
 
-People read evidence instead of code. After the review, run
-The Stop gate runs `node <plugin>/scripts/make-evidence.mjs` itself after the review (run it with `--pr` when you will open a pull request). It writes `<runDir>/evidence.md`: the merge tier,
+People read evidence instead of code. The Stop gate runs `node <plugin>/scripts/make-evidence.mjs` itself after the review (run it with `--pr` when you will open a pull request). It writes `<runDir>/evidence.md`: the merge tier,
 the checks, before/after screenshots per page and width, recordings, the verdict, open and deferred
 findings, what was not checked, and the merge danger (door, blast radius, how to revert). The Stop
 gate requires it for the tree on disk, written after the review.

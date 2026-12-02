@@ -8,7 +8,8 @@ description: Use when building, restyling or reviewing any user-facing screen, p
 ## Overview
 
 One project has one style. `docs/design.md` plus one token file is the contract every screen
-follows, and a screen is not done until `run-verify.mjs` passes and its screenshots were reviewed.
+follows. While building, the fast checks keep it honest; once the change is ready, the screenshots
+and journeys run and, for standard and strict changes, a fresh reviewer looks at them.
 Third-party design skills are tools this workflow calls; they never override the contract.
 
 `<skill>` below is this skill's folder; `<plugin>` is two levels up (it holds `scripts/`).
@@ -22,7 +23,7 @@ Third-party design skills are tools this workflow calls; they never override the
 | No `.verify/config.json` | `node <plugin>/scripts/init.mjs`, then come back |
 | No `docs/design.md`, and the change adds or restyles screens | `setup.md` for the design contract (ask the developer first: it takes their decisions); for small changes follow the existing components and styles |
 | The app is React Native or Expo (a lane with `"platform": "react-native"`) | `mobile.md` alongside every file below |
-| Any change | `<plugin>/shared/acceptance.md` first: write `.verify/acceptance.md` |
+| A Medium or Large change (the `workflow` skill sizes it) | `<plugin>/shared/acceptance.md` first: write `.verify/acceptance.md` |
 | Request: one page/module should look different from `docs/design.md` | "Style change requests" below |
 | Building or changing a screen | `build.md`, then `verify.md` |
 | Asked only to review or check UI | `verify.md`, then `design-review.md` and `code-review.md` |
@@ -76,9 +77,11 @@ A tool missing: say which, continue with this skill's own checks, never pretend 
 
 ## Done means
 
-`run-verify.mjs` printed `pass` for every lane the change touched, on the content now on disk;
-`.verify/review-frontend.md` (written by a fresh reviewer from the `review-brief.mjs` brief, with
-`design-review.md` and `code-review.md`) names that same tree, has no open line, marks every acceptance id from
-`.verify/acceptance.md` and every triggered checklist item, and says `Verdict: approved`;
-`make-evidence.mjs` wrote the evidence pack after it, for the same tree; and your final message starts with the evidence path and the merge tier,
-then lists the follow-ups, the criteria not checked and what could not be checked.
+While building: `run-verify.mjs --fast` passed for every touched lane on the content on disk.
+Done, once the change is ready: `run-verify.mjs` (no `--fast`) printed `pass`, so the look,
+functional and inspect checks ran on that content. For a light change that is all. For standard and
+strict: `.verify/review-frontend.md` (a fresh reviewer, from the `review-brief.mjs` brief, with
+`design-review.md` when something visual changed and `code-review.md`) names that same tree, has no
+open line, marks every acceptance id and triggered checklist item, and says `Verdict: approved`; the
+evidence pack was made after it; and your final message starts with the evidence path and the merge
+tier, then lists the follow-ups, the criteria not checked and what could not be checked.

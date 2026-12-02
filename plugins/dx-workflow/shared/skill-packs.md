@@ -17,8 +17,9 @@ fallback for that step.
 
 ## Where they overlap with this plugin, this plugin decides
 
-- **Done** is the Stop gate letting the turn end: the checks passed on the tree on disk and, for
-  standard and strict changes, the independent review from `review-brief.mjs` approved it. "Tests
+- **Done** is the final verification: the full `run-verify.mjs` (not `--fast`) passed on the tree on
+  disk and, for standard and strict changes, the independent review from `review-brief.mjs`
+  approved it. The Stop gate letting a turn end only means the fast checks passed. "Tests
   pass" (`superpowers:verification-before-completion`) is part of that.
 - **The independent review** is the one `review-brief.mjs` writes. Reviews inside other skills
   (`superpowers:requesting-code-review`, the reviewer in `superpowers:subagent-driven-development`,

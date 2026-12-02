@@ -8,9 +8,11 @@ description: Use when building, changing, reviewing or debugging server-side cod
 ## Overview
 
 A backend change is done when what a caller can observe was decided before building, the code was
-built test first at agreed seams, `run-verify.mjs` passed for the `backend` lane (including a negative
-check proving the tests can fail), a reviewer who did not write it marked every acceptance criterion
-from evidence, and the evidence pack says how much a person must look before merging.
+built test first at agreed seams, `run-verify.mjs` passed for the `backend` lane (`--fast` while
+building; once without it when ready, so the journeys and scans run too; the negative check proves
+the tests can fail), and, for standard and strict changes, a reviewer who did not write it marked
+every acceptance criterion from evidence and the evidence pack says how much a person must look
+before merging.
 
 `docs/backend.md` plus the contract file (OpenAPI, GraphQL schema, proto) and the migrations folder are
 the contract. `<skill>` is this skill's folder; `<plugin>` is two levels up (it holds `scripts/` and `shared/`).
@@ -23,7 +25,7 @@ the contract. `<skill>` is this skill's folder; `<plugin>` is two levels up (it 
 | The same check failed two runs in a row, or the user reports a bug | `<plugin>/shared/debug.md` before the next fix |
 | No `.verify/config.json` | `node <plugin>/scripts/init.mjs`, then come back |
 | No `docs/backend.md`, and the change touches a contract, a migration or an endpoint the checks do not cover | `setup.md` for the parts this change needs; otherwise follow the code's existing patterns |
-| Any change | `<plugin>/shared/acceptance.md` first: write `.verify/acceptance.md` |
+| A Medium or Large change (the `workflow` skill sizes it) | `<plugin>/shared/acceptance.md` first: write `.verify/acceptance.md` |
 | Building or changing endpoints, jobs, schema | `build.md`, then `verify.md` |
 | Asked only to review a change | `verify.md` (dispatch), then `code-review.md` |
 | No scripted way to start the app and drive requests | `<plugin>/shared/ctl.md` |
@@ -54,8 +56,8 @@ non-breaking way unless they choose the break. It is tier 3 either way.
 
 ## Done means
 
-`run-verify.mjs` printed `pass` for every lane the change touched, on the content now on disk;
-`.verify/review-backend.md` (written by a fresh reviewer from the `review-brief.mjs` brief, with
+`run-verify.mjs` (no `--fast`) printed `pass` for every lane the change touched, on the content now
+on disk. For a light change that is all. For standard and strict: `.verify/review-backend.md` (written by a fresh reviewer from the `review-brief.mjs` brief, with
 `code-review.md`) names that same tree, has no open line, marks every acceptance id and every
 triggered checklist item, and says `Verdict: approved`; `make-evidence.mjs` wrote the evidence pack
 after it, for the same tree;

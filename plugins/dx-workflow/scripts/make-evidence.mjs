@@ -141,7 +141,10 @@ const why3 = [
   })(),
 ].filter(Boolean);
 const notReady = [
-  !lanesReady && "a lane's checks did not pass",
+  !lanesReady &&
+    (lanes.some((l) => last.lanes[l.name]?.result === "fast") && lanes.every((l) => ["pass", "fast"].includes(last.lanes[l.name]?.result))
+      ? "only the fast checks ran (run run-verify.mjs without --fast for the final checks)"
+      : "a lane's checks did not pass"),
   !reviewsReady && "a review is not approved or has open lines",
   !acceptanceReady && "an acceptance criterion is not met or not reviewed",
   !sameTree && `verified a different tree than the one on disk (${[...staleRuns.map((n) => `run ${n}`), ...staleReviews.map((n) => `review ${n}`)].join(", ")})`,

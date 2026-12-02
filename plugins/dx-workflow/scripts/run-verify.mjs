@@ -3,7 +3,12 @@
 // .verify/last-run.json from real exit codes only, so the Stop gate can trust it.
 //
 //   node run-verify.mjs [--lane frontend,backend] [--only name,name] [--root <project root>]
-//                       [--config base|working] [--base <ref>] [--keep-going]
+//                       [--config base|working] [--base <ref>] [--keep-going] [--fast]
+//
+// --fast skips the checks marked "stage": "final" (screenshots, e2e journeys, inspect: the slow
+// ones that judge a finished change). Use it while implementing; the lane is recorded as "fast",
+// which satisfies the Stop gate turn by turn but not the evidence pack or the merge tier. Run
+// without --fast once, when the change is ready.
 //
 // A lane stops at its first failing check (cheap checks first: order them in config.json from
 // fastest to slowest); the rest are recorded as skipped. --keep-going runs every check anyway.
@@ -61,6 +66,7 @@ if (backupExists(cfg.dir)) {
 
 const wantLanes = opt("lane")?.split(",").filter(Boolean);
 const only = opt("only")?.split(",").filter(Boolean);
+const fast = args.includes("--fast");
 const lanes = cfg.lanes.filter((l) => !wantLanes || wantLanes.includes(l.name));
 const unknown = (wantLanes ?? []).filter((n) => !cfg.lanes.some((l) => l.name === n));
 if (unknown.length) {
@@ -102,6 +108,11 @@ for (const lane of lanes) {
   const laneStarted = new Date().toISOString();
   const results = [];
   for (const check of checks) {
+    if (fast && check.stage === "final") {
+      console.log(`run-verify: ${lane.name}/${check.name} … not run (stage final; runs without --fast)`);
+      results.push({ name: check.name, run: check.run ?? "built-in negative check", exitCode: null, skipped: true, stage: "final", seconds: 0, log: null, note: "stage final, not run with --fast" });
+      continue;
+    }
     if (process.env.CI && check.ci === false) {
       console.log(`run-verify: ${lane.name}/${check.name} … skipped in CI ("ci": false; it needs a simulator, a device or a local service)`);
       results.push({ name: check.name, run: check.run ?? "built-in negative check", exitCode: null, skipped: true, seconds: 0, log: null, note: 'not run in CI ("ci": false)' });
@@ -140,7 +151,7 @@ for (const lane of lanes) {
   record.lanes[lane.name] = {
     startedAt: laneStarted,
     finishedAt: new Date().toISOString(),
-    result: failed.length ? "fail" : only ? "partial" : "pass",
+    result: failed.length ? "fail" : only ? "partial" : results.some((r) => r.stage === "final" && r.skipped) ? "fast" : "pass",
     runDir,
     tree: null,
     config: cfg.source,
@@ -195,5 +206,8 @@ writeFileSync(join(cfg.dir, "last-run.json"), JSON.stringify(record, null, 2) + 
 
 console.log(`\nrun-verify: logs and evidence in ${runDir}`);
 if (anyFailed) console.log("Read the failing logs before changing anything. Never weaken a test or a check to get green.");
+if (fast && !anyFailed && ranLanes.some((n) => record.lanes[n].result === "fast")) {
+  console.log("Fast checks only. Before the pull request, run run-verify.mjs without --fast (the final checks), then the review for standard and strict changes.");
+}
 if (only) console.log("A run with --only is recorded as partial and does not satisfy the Stop gate.");
 process.exit(anyFailed ? 1 : 0);
