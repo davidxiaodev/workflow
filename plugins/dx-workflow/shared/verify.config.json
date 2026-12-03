@@ -10,9 +10,9 @@
       "checks": [
         { "name": "raw-styles", "run": "node scripts/ui/check-raw-styles.mjs <ui source dirs>" },
         { "name": "types", "run": "<the project's typecheck command>" },
-        { "name": "functional", "run": "<the project's e2e command, or ctl reset/start + the journeys + ctl stop>", "timeoutMin": 30 },
-        { "name": "look", "run": "npx playwright test e2e/ui-look", "cwd": "<web app dir>", "timeoutMin": 30 },
-        { "name": "inspect", "run": "node <tasteInspect path> <url> --out \"$VERIFY_RUN_DIR/inspect\" <--app for app screens>" }
+        { "name": "functional", "stage": "final", "run": "<the project's e2e command, or ctl reset/start + the journeys + ctl stop>", "timeoutMin": 30 },
+        { "name": "look", "stage": "final", "run": "npx playwright test e2e/ui-look", "cwd": "<web app dir>", "timeoutMin": 30 },
+        { "name": "inspect", "stage": "final", "run": "node <tasteInspect path> <url> --out \"$VERIFY_RUN_DIR/inspect\" <--app for app screens>" }
       ]
     },
     "app": {
@@ -29,8 +29,8 @@
         { "name": "lint", "run": "npx expo lint", "cwd": "<app dir>" },
         { "name": "unit", "run": "npx jest --ci", "cwd": "<app dir>" },
         { "name": "negative", "negative": { "test": "npx jest --ci" } },
-        { "name": "functional", "run": "maestro test -e VERIFY_RUN_DIR=\"$VERIFY_RUN_DIR\" .maestro/journeys", "cwd": "<app dir>", "timeoutMin": 30, "ci": false },
-        { "name": "look", "run": "node scripts/ui/rn-look.mjs --config e2e/rn-look/screens.json", "cwd": "<app dir>", "timeoutMin": 45, "ci": false }
+        { "name": "functional", "stage": "final", "run": "maestro test -e VERIFY_RUN_DIR=\"$VERIFY_RUN_DIR\" .maestro/journeys", "cwd": "<app dir>", "timeoutMin": 30, "ci": false },
+        { "name": "look", "stage": "final", "run": "node scripts/ui/rn-look.mjs --config e2e/rn-look/screens.json", "cwd": "<app dir>", "timeoutMin": 45, "ci": false }
       ]
     },
     "backend": {
@@ -47,8 +47,8 @@
         { "name": "negative", "negative": { "test": "<the command that runs this lane's unit and integration tests>" } },
         { "name": "contract", "run": "<oasdiff breaking <base spec> <spec> --fail-on ERR, or the stack's schema check>" },
         { "name": "migrations", "run": "<on a fresh database: migrate up, down to the base, up again>", "timeoutMin": 15 },
-        { "name": "functional", "run": "<ctl reset && ctl start && api journeys; ctl stop>", "timeoutMin": 30 },
-        { "name": "security", "run": "<optional: semgrep --config auto --error <api dir>; gitleaks detect; osv-scanner -r .>" }
+        { "name": "functional", "stage": "final", "run": "<ctl reset && ctl start && api journeys; ctl stop>", "timeoutMin": 30 },
+        { "name": "security", "stage": "final", "run": "<optional: semgrep --config auto --error <api dir>; gitleaks detect; osv-scanner -r .>" }
       ]
     }
   }

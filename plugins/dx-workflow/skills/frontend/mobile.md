@@ -58,7 +58,8 @@ Playwright, the web or 390 px, use what this file says instead.
 
 ## Verify
 
-`run-verify.mjs` runs the lane as everywhere. The look check is `rn-look.mjs`; it writes screenshots
+`run-verify.mjs` runs the lane as everywhere: `--fast` while building, and the simulator checks
+(`look`, `functional`, both `"stage": "final"`) once the change is ready. The look check is `rn-look.mjs`; it writes screenshots
 named `<screen>-<variant>-<platform>-<width>.png`, which the evidence pack shows next to the
 baselines. A baseline change is merge tier 2: review the images before `--update`.
 

@@ -86,8 +86,18 @@ export function node(script, args = [], { cwd, input, env = {} } = {}) {
   return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
-/** Runs the Stop gate; returns the parsed block decision or null when it let the turn end. */
+/**
+ * Runs the Stop gate; returns the parsed block decision or null when it let the turn end.
+ * Defaults to DX_WORKFLOW_GATE=full (everything every turn), which most tests exercise; the default
+ * mode ("enforce": fast checks per turn, the rest reported) has its own tests via gateOutput.
+ */
 export function gate(root, input = {}, env = {}) {
+  const out = gateOutput(root, input, { DX_WORKFLOW_GATE: "full", ...env });
+  return out?.decision === "block" ? out : null;
+}
+
+/** The Stop gate's raw JSON output (a block, a systemMessage) or null, in the default mode unless env says otherwise. */
+export function gateOutput(root, input = {}, env = {}) {
   const r = node("stop-gate.mjs", [], { cwd: root, input: { cwd: root, ...input }, env });
   return r.stdout.trim() ? JSON.parse(r.stdout) : null;
 }

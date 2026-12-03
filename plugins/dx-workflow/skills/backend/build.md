@@ -1,7 +1,7 @@
 # Build: changing the backend
 
-1. Read `docs/backend.md`, the contract file and `.verify/acceptance.md`. No acceptance file yet:
-   write it now with `<plugin>/shared/acceptance.md`, going through the API and data adverse cases.
+1. Read `docs/backend.md`, the contract file and `.verify/acceptance.md`. A Medium or Large change
+   with no acceptance file yet: write it now with `<plugin>/shared/acceptance.md`, going through the API and data adverse cases.
 2. Find who depends on what you will change: callers of the functions, clients of the endpoints, readers
    of the tables and of the events or jobs. Grep stops at the code; also check the contract file,
    the web app's API client, queue consumers, reports and other services reading the same tables.
@@ -28,7 +28,8 @@
    handling the duplicate, or an atomic `UPDATE … WHERE state = old`), never check-then-insert.
    Errors use the format in `docs/backend.md`; never swallow an exception or return success on
    failure; log with the request id, never secrets or personal data.
-8. Run the lane's fast checks while you work (`run-verify.mjs --lane backend --only types,unit`), then go to `verify.md`.
+8. Run the lane's fast checks while you work (`run-verify.mjs --lane backend --fast`); when the change
+   has settled, go to `verify.md` for the full run and the review.
 
 Debugging a failure on the way: reproduce it in one focused test, find the cause, fix the cause, keep
 the test. Two fixes that did not hold mean you have not found the cause; stop guessing and trace it.

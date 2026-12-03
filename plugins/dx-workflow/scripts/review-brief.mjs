@@ -40,7 +40,12 @@ const current = treeHash(root);
 const last = readJson(join(cfg.dir, "last-run.json"));
 const run = last?.lanes?.[lane.name];
 if (!run || run.tree !== current || run.result !== "pass") {
-  fail(2, `review-brief: run-verify has not passed lane ${lane.name} on the current tree; run it first (the reviewer reviews what the checks passed).`);
+  fail(
+    2,
+    run?.result === "fast" && run.tree === current
+      ? `review-brief: only the fast checks ran on lane ${lane.name}; run run-verify.mjs without --fast first (the review comes after the final checks, once).`
+      : `review-brief: run-verify has not passed lane ${lane.name} on the current tree; run it first (the reviewer reviews what the checks passed).`,
+  );
 }
 
 // What changed, for this lane.
