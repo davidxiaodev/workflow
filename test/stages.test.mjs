@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { addFeature, CONFIG, cleanup, evidenceText, gate, gateOutput, makeProject, node, read, verify, write } from "./helpers.mjs";
 
@@ -38,7 +40,8 @@ describe("fast and final stages", () => {
     const full = node("run-verify.mjs", [], { cwd: root });
     assert.equal(full.code, 0, full.stdout);
     assert.equal(lastRun(root).lanes.backend.result, "pass");
-    assert.match(read(root, `${lastRun(root).runDir.replace(root + "/", "")}/looked`), /1/);
+    // runDir is the real path (on macOS /var is /private/var), so read it as recorded.
+    assert.equal(readFileSync(join(lastRun(root).runDir, "looked"), "utf8"), "1");
   });
 
   it("the default gate lets a turn end on fast checks and tells the person what the final verification lacks", () => {
